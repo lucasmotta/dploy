@@ -1,5 +1,3 @@
-![](https://img.shields.io/maintenance/no/2019.svg?style=flat)
-
 # DPLOY
 
 **DPLOY is an FTP/SFTP deployment tool built in Node.js** (requires Node.js 22.17 or later)  
