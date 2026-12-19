@@ -1,5 +1,2 @@
 #!/usr/bin/env node
-var path = require('path');
-var fs = require('fs');
-var lib = path.join(path.dirname(fs.realpathSync(__filename)), "../lib");
-new (require(lib + "/dploy.js"));
+import "../lib/cli.js";

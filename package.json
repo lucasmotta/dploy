@@ -1,7 +1,7 @@
 {
   "name": "dploy",
-  "version": "1.2.0",
-  "author": "Lucas Motta <http://lucasmotta.com>",
+  "version": "2.0.0",
+  "author": "V2. Pierre-Edouard Galtier. V1: Lucas Motta",
   "description": "Command line tool to deploy websites using FTP/SFTP and git.",
   "keywords": [
     "ftp",
@@ -9,33 +9,50 @@
     "deploy",
     "git"
   ],
+  "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LeanMeanFightingMachine/dploy"
+    "url": "https://github.com/pegaltier/dploy"
   },
-  "main": "./lib/dploy",
+  "type": "module",
+  "main": "./lib/dploy.js",
+  "exports": {
+    ".": "./lib/dploy.js",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "dploy": "./bin/dploy"
   },
+  "files": [
+    "bin",
+    "lib",
+    "generator"
+  ],
   "engines": {
-    "node": ">= 0.10.x"
+    "node": ">=22.17.0"
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
+    "prepublishOnly": "npm run check && npm run build",
+    "release": "npm version patch && npm publish && git push --follow-tags"
   },
   "dependencies": {
-    "colors": "~0.6.x",
-    "yamljs": "~0.1.x",
-    "signals": "~1.0.x",
-    "ftp": "~0.3.x",
-    "ssh2": "~0.2.x",
-    "minimatch": "~0.2.x",
-    "prompt": "~0.2.x",
-    "glob-expand": "0.0.2"
+    "basic-ftp": "^6.2.6",
+    "ssh2": "^2.0.0",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "grunt": "~0.4.x",
-    "grunt-contrib-coffee": "~0.7.x",
-    "grunt-contrib-watch": "~0.5.x",
-    "grunt-bump": "~0.0.x",
-    "grunt-shell": "~0.6.x",
-    "grunt-coffeelint": "0.0.x"
+    "@types/node": "^26.6.12",
+    "@types/ssh2": "^1.15.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "ssh2@2.0.0": true
   }
 }

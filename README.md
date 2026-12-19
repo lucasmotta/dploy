@@ -1,17 +1,42 @@
-![](https://img.shields.io/maintenance/no/2019.svg?style=flat)
-
 # DPLOY
 
-**DPLOY is an FTP/SFTP deployment tool built in node.js**  
+**DPLOY is an FTP/SFTP deployment tool built in Node.js** (requires Node.js 22.17 or later)  
 Uploads the latest changes by comparing the version on your server with your git repository.
 
 
 ## Install
-Install DPLOY and it's dependancies globally by running:
+Install DPLOY and its dependencies globally by running:
 
 ```
 npm install dploy -g
 ```
+
+DPLOY 2.x requires **Node.js 22.17 or later** and is published as an ES module.
+
+### Install from source (local testing)
+To try a local checkout of DPLOY on a real project before it is published, build it and link it globally:
+
+```
+git clone https://github.com/LeanMeanFightingMachine/dploy.git
+cd dploy
+npm install
+npm run build
+npm link
+```
+
+The global `dploy` command now points to your checkout (`dploy --version` prints the version from its `package.json`). `npm link` replaces any `dploy` that was installed from npm.
+
+* After changing `src/`, run `npm run build` again (or keep `npm run dev` running): the global command uses the new build right away, without linking again.
+* With a Node.js version manager (nvm, fnm…), the link only exists for the Node.js version that was active when you ran `npm link`.
+* To remove it, run `npm unlink -g dploy`, then `npm install dploy -g` to get the published version back.
+
+## What's new in 2.0
+* Rewritten in **TypeScript** (previously CoffeeScript) and bundled with **[Vite](https://vite.dev)** (previously Grunt).
+* Requires Node.js 22.17 or later; the package is now an ES module.
+* Fewer, up-to-date dependencies: [basic-ftp](https://github.com/patrickjuchli/basic-ftp) replaces `ftp`, [ssh2](https://github.com/mscdex/ssh2) is updated to 2.x, and [yaml](https://eemeli.org/yaml/) replaces `yamljs`. Colors, prompts and glob matching now use Node.js built-ins instead of `colors`, `prompt`, `minimatch` and `glob-expand`.
+* **publicKey** is deprecated and ignored: the public key is derived from the **privateKey**.
+* **secure** (FTPS) accepts `true` (explicit) or `implicit`; the legacy `control` value is treated as `true`.
+* Unit tests with [Vitest](https://vitest.dev).
 
 ## Help
 ```
@@ -88,7 +113,7 @@ The port that your hosting server is using. Note that the default value is diffe
 * Type: `String`  
 * Default: `none`
 
-If you don't set a password and if you are using SFTP, DPLOY will try look for the **privateKey** and **publicKey**.  
+If you don't set a password and if you are using SFTP, DPLOY will try look for the **privateKey**.  
 But if we can't find any of those options, you will be prompted to type the password manually.
 
 ### privateKey
@@ -110,29 +135,21 @@ privateKey: ~/.ssh/id_dsa
 For an encrypted private key, this is the passphrase used to decrypt it.
 
 ### publicKey
-* Type: `path`  
-* Default: `none`  
-* Scheme: `sftp`  
-
-It works in the same way of the **privateKey**. The default locations are usually:
-```
-publicKey: ~/.ssh/id_rsa.pub
-publicKey: ~/.ssh/id_dsa.pub
-```
+Deprecated: the public key is now derived from the **privateKey**, this option is ignored.
 
 ### secure
 * Type: `mixed`  
 * Default: `false`  
 * Scheme: `ftp`  
 
-Set this parameter only if you are using FTPS. Set to `true` for both control and data connection encryption, `control` for control connection encryption only, or `implicit` for implicitly encrypted control connection.
+Set this parameter only if you are using FTPS. Set to `true` for explicit FTPS (control and data connections encrypted) or `implicit` for implicit FTPS. The legacy `control` value is treated as `true`.
 
 ### secureOptions
 * Type: `object`  
 * Default: `none`  
 * Scheme: `ftp`  
 
-Additional options to be passed together with the `secure` parameter.
+Additional [TLS options](https://nodejs.org/api/tls.html#tlsconnectoptions-callback) to be passed together with the `secure` parameter.
 
 ### revision
 * Type: `String`  
@@ -175,7 +192,7 @@ The remote folder where your files will be uploaded. If you don't set anything, 
 * Type: `Array`  
 * Default: `none`    
 
-Exclude files that are tracked by git, but that you don't want on your server. You can target individual files or use [glob](https://github.com/isaacs/minimatch) to target multiple files and file types.
+Exclude files that are tracked by git, but that you don't want on your server. You can target individual files or use [glob patterns](#glob-patterns) to target multiple files and file types.
   
 * Individual files: `exclude: ["dploy.yaml", "package.json", "path/to/file.js"]`.
 * Using glob: `exclude: ["*.yaml", "*.json", "path/**/*.js", "**/*.md"]`.
@@ -185,7 +202,7 @@ Exclude files that are tracked by git, but that you don't want on your server. Y
 * Default: `none`    
 
 The **include** parameter is similar to the **exclude**. But instead of an array, it expects an object.  
-The **key** of your object is what *DPLOY* is gonna search locally and the **value** of your object is the destination on the remote server (this path is relative to the **path.remote**!). Again you can also target individual files or multiple using [glob](https://github.com/isaacs/minimatch) on the key of your object.
+The **key** of your object is what *DPLOY* is gonna search locally and the **value** of your object is the destination on the remote server (this path is relative to the **path.remote**!). Again you can also target individual files or multiple using [glob patterns](#glob-patterns) on the key of your object.
 
 ```
 include:
@@ -193,6 +210,9 @@ include:
     "videos/*.mp4": "another/folder/inside/remote/path/"
     "*.json": "data/"
 ```
+
+### Glob patterns
+The **exclude** and **include** patterns support `*` (any characters except `/`), `**` (any number of folders), `?` (a single character), `[abc]` / `[!abc]` (character classes) and `{a,b}` (alternatives). Dotfiles are matched like any other file. Each pattern is a single glob: to match several extensions, use `"*.{json,yaml,xml}"` instead of separating patterns with spaces.
 
 ## Ignore include flag
 If you are using the **include** parameter on your `dploy.yaml`, you will note that those files will always be uploaded to the server, no matter if they were modified or not (because they aren't necessarily tracked by git).  
@@ -280,27 +300,62 @@ server_name:
     exclude: ["deploy/*.yaml", "deploy/*.json", "deploy/path/**/*.js", "deploy/**/*.md"]
     include:
         "videos/*.mp4": "funny/"
-        "*.json *.yaml *.xml": "data/"
+        "*.{json,yaml,xml}": "data/"
             
 ```
+
+## Programmatic usage
+DPLOY can also be used from a Node.js script (ES modules only):
+
+```js
+import DPLOY from "dploy";
+
+// Deploy with a custom config instead of the dploy.yaml file
+const dploy = new DPLOY({
+    scheme: "sftp",
+    host: "myserver.com",
+    user: "user",
+    privateKey: "~/.ssh/id_rsa",
+    path: { local: "deploy/", remote: "public_html/" },
+});
+
+const success = await dploy.done; // true when everything was uploaded
+```
+
+You can also pass a callback as the second argument: `new DPLOY(config, (success) => { … })`. The package also exports `deployAll(servers, options, config?)`, `Deploy`, `DeployError` and `resolveConfig`, along with their TypeScript types.
 
 # Contribute
 Feel free to contribute to DPLOY in any way. If you have any issues, questions or suggestions, just create it at the issues page.  
 If you want to create your own fork, follow the instructions bellow to build **DPLOY**:  
 
-### build
-You need to install the dependencies from npm first and then just use grunt to compile the CoffeeScript:
+DPLOY is written in TypeScript and bundled with [Vite](https://vite.dev):
 
 ```
-grunt
+npm install
+npm run build      # bundle src/ into lib/
+npm run dev        # rebuild on every change
+npm run typecheck  # type check with TypeScript
+npm test           # run the unit tests with Vitest
+npm run check      # typecheck + tests
 ```
 
-### watch
-You can watch the changes by running the watch task from grunt:
+Project layout:
 
 ```
-grunt watch
+src/            TypeScript sources
+  cli.ts        entry point used by bin/dploy
+  dploy.ts      public API and command line parsing
+  deploy.ts     deployment logic (git diff, queue, uploads)
+  config.ts     dploy.yaml options and their defaults
+  scheme/       FTP (basic-ftp) and SFTP (ssh2) transports
+  utils/        glob matching, prompts, terminal colors
+test/           Vitest unit tests
+generator/      templates used by `dploy install`
+lib/            build output (generated by `npm run build`, not committed)
+bin/dploy       executable, loads lib/cli.js
 ```
+
+To test your changes on a real project, see [Install from source](#install-from-source-local-testing).
 
 # Mentions
 **DPLOY** was inspired by another great tool written in Ruby, called [dandelion](https://github.com/scttnlsn/dandelion) from [Scott Nelson](https://github.com/scttnlsn).
