@@ -229,18 +229,37 @@ export class Deploy {
       return;
     }
 
+    // Catchup: only the revision file is uploaded, the diff is not needed
+    if (this.options.catchup) {
+      this.toUpload.push({ name: this.revisionPath, remote: this.config.revision });
+      return;
+    }
+
+    // The remote revision must exist locally, otherwise git cannot compute the diff
+    // (history rewritten by a rebase/amend/force-push, or deployed from another clone not fetched here)
+    if (!(await this.hasCommit(oldRev))) {
+      throw new DeployError(
+        [
+          `The revision ${paint(oldRev, "bold")} deployed on the server does not exist in your local repository.`,
+          "This usually happens when the history was rewritten (rebase, amend, force-push) or when the last deploy was made from another clone.",
+          "To fix it, either:",
+          `  - run ${paint("git fetch", "bold")} if that commit exists on a remote, then deploy again;`,
+          `  - run ${paint(`dploy ${this.server} --catchup`, "bold")} if the server already matches your HEAD;`,
+          `  - delete ${paint(normalize(this.config.path.remote + this.config.revision), "bold")} on the server to force a full upload.`,
+        ].join("\n"),
+      );
+    }
+
     const stdout = await this.git(["diff", "--name-status", "--no-renames", oldRev, newRev], `'git diff --name-status ${oldRev} ${newRev}'`);
 
-    if (!this.options.catchup) {
-      const changes = parseNameStatus(stdout);
-      for (const name of changes.delete) {
-        if (this.canDelete(name)) this.toDelete.push({ name, remote: this.remoteName(name) });
-      }
-      for (const name of changes.upload) {
-        if (this.canUpload(name)) this.toUpload.push({ name, remote: this.remoteName(name) });
-      }
-      this.includeExtraFiles();
+    const changes = parseNameStatus(stdout);
+    for (const name of changes.delete) {
+      if (this.canDelete(name)) this.toDelete.push({ name, remote: this.remoteName(name) });
     }
+    for (const name of changes.upload) {
+      if (this.canUpload(name)) this.toUpload.push({ name, remote: this.remoteName(name) });
+    }
+    this.includeExtraFiles();
 
     this.toUpload.push({ name: this.revisionPath, remote: this.config.revision });
   }
@@ -411,6 +430,16 @@ export class Deploy {
     await Promise.all(this.connections.map((connection) => connection.close().catch(() => {})));
     this.connections.length = 0;
     await unlink(this.revisionPath).catch(() => {});
+  }
+
+  /** Whether the given revision is a commit available in the local repository */
+  private async hasCommit(rev: string): Promise<boolean> {
+    try {
+      await exec("git", ["cat-file", "-e", `${rev}^{commit}`]);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private async git(args: string[], what: string): Promise<string> {
