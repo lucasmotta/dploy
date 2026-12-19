@@ -2,7 +2,7 @@
 
 # DPLOY
 
-**DPLOY is an FTP/SFTP deployment tool built in node.js**  
+**DPLOY is an FTP/SFTP deployment tool built in Node.js** (requires Node.js 22.17 or later)  
 Uploads the latest changes by comparing the version on your server with your git repository.
 
 
@@ -88,7 +88,7 @@ The port that your hosting server is using. Note that the default value is diffe
 * Type: `String`  
 * Default: `none`
 
-If you don't set a password and if you are using SFTP, DPLOY will try look for the **privateKey** and **publicKey**.  
+If you don't set a password and if you are using SFTP, DPLOY will try look for the **privateKey**.  
 But if we can't find any of those options, you will be prompted to type the password manually.
 
 ### privateKey
@@ -110,29 +110,21 @@ privateKey: ~/.ssh/id_dsa
 For an encrypted private key, this is the passphrase used to decrypt it.
 
 ### publicKey
-* Type: `path`  
-* Default: `none`  
-* Scheme: `sftp`  
-
-It works in the same way of the **privateKey**. The default locations are usually:
-```
-publicKey: ~/.ssh/id_rsa.pub
-publicKey: ~/.ssh/id_dsa.pub
-```
+Deprecated: the public key is now derived from the **privateKey**, this option is ignored.
 
 ### secure
 * Type: `mixed`  
 * Default: `false`  
 * Scheme: `ftp`  
 
-Set this parameter only if you are using FTPS. Set to `true` for both control and data connection encryption, `control` for control connection encryption only, or `implicit` for implicitly encrypted control connection.
+Set this parameter only if you are using FTPS. Set to `true` for explicit FTPS (control and data connections encrypted) or `implicit` for implicit FTPS. The legacy `control` value is treated as `true`.
 
 ### secureOptions
 * Type: `object`  
 * Default: `none`  
 * Scheme: `ftp`  
 
-Additional options to be passed together with the `secure` parameter.
+Additional [TLS options](https://nodejs.org/api/tls.html#tlsconnectoptions-callback) to be passed together with the `secure` parameter.
 
 ### revision
 * Type: `String`  
@@ -288,18 +280,14 @@ server_name:
 Feel free to contribute to DPLOY in any way. If you have any issues, questions or suggestions, just create it at the issues page.  
 If you want to create your own fork, follow the instructions bellow to build **DPLOY**:  
 
-### build
-You need to install the dependencies from npm first and then just use grunt to compile the CoffeeScript:
+DPLOY is written in TypeScript and bundled with [Vite](https://vite.dev):
 
 ```
-grunt
-```
-
-### watch
-You can watch the changes by running the watch task from grunt:
-
-```
-grunt watch
+npm install
+npm run build      # bundle src/ into lib/
+npm run dev        # rebuild on every change
+npm run typecheck  # type check with TypeScript
+npm test           # run the unit tests with Vitest
 ```
 
 # Mentions
