@@ -1,7 +1,7 @@
 {
   "name": "dploy",
   "version": "2.0.0",
-  "author": "Lucas Motta <http://lucasmotta.com>",
+  "author": "V2. Pierre-Edouard Galtier. V1: Lucas Motta",
   "description": "Command line tool to deploy websites using FTP/SFTP and git.",
   "keywords": [
     "ftp",
@@ -12,7 +12,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/LeanMeanFightingMachine/dploy"
+    "url": "https://github.com/pegaltier/dploy"
   },
   "type": "module",
   "main": "./lib/dploy.js",
